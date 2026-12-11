@@ -51,6 +51,7 @@ sudo mkdir -p /etc/systemd/system/jenkins.service.d
 printf '[Service]\nEnvironment="JAVA_OPTS=-Djava.awt.headless=true -Djenkins.install.runSetupWizard=false"\n' | sudo tee /etc/systemd/system/jenkins.service.d/override.conf >/dev/null
 sudo chown -R jenkins:jenkins $JH
 sudo systemctl daemon-reload && sudo systemctl start jenkins
+URL=http://$IP:8080   # CLI must use the configured Jenkins URL
 until curl -sf $URL/login >/dev/null; do sleep 5; done; sleep 10
 curl -s $URL/jnlpJars/jenkins-cli.jar -o /tmp/cli.jar
 cli() { java -jar /tmp/cli.jar -s $URL -auth "admin:$PW" "$@"; }

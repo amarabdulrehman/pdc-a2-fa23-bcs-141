@@ -14,9 +14,9 @@ echo "Waiting for setup_vm.sh to finish installing Jenkins..."
 until [ -f /usr/share/java/jenkins.war ] && command -v kaggle >/dev/null && systemctl is-active --quiet jenkins; do sleep 10; done
 
 read -rp  "Kaggle username [amarabdulrehman]: " KU; KU=${KU:-amarabdulrehman}
-read -rsp "Kaggle API token/key (hidden): " KK; echo
+KK=""; until [ -n "$KK" ]; do read -rsp "Kaggle API token (paste from kaggle.com/settings > API Tokens, hidden): " KK; echo; done
 read -rp  "Docker Hub username [amarabdulrehman]: " DU; DU=${DU:-amarabdulrehman}
-read -rsp "Docker Hub access token (hidden): " DT; echo
+DT=""; until [ -n "$DT" ]; do read -rsp "Docker Hub access token (paste, hidden): " DT; echo; done
 
 IP=$(curl -s ifconfig.me)
 if sudo test -f $JH/.admin_pw && sudo grep -q FullControlOnceLoggedIn $JH/config.xml; then
@@ -62,9 +62,9 @@ cred() { cat <<XML
 </com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl>
 XML
 }
-for c in "kaggle $KU $KK" "dockerhub $DU $DT"; do set -- $c
-  cred "$1" "$2" "$3" | cli create-credentials-by-xml system::system::jenkins _ 2>/dev/null \
-  || cred "$1" "$2" "$3" | cli update-credentials-by-xml system::system::jenkins _ "$1"; done
+putcred() { cred "$1" "$2" "$3" | cli create-credentials-by-xml system::system::jenkins _ 2>/dev/null \
+  || cred "$1" "$2" "$3" | cli update-credentials-by-xml system::system::jenkins _ "$1"; }
+putcred kaggle "$KU" "$KK"; putcred dockerhub "$DU" "$DT"; echo "Credentials saved."
 
 b() { echo "<org.jenkinsci.plugins.credentialsbinding.impl.UsernamePasswordMultiBinding><credentialsId>$1</credentialsId><usernameVariable>$2</usernameVariable><passwordVariable>$3</passwordVariable></org.jenkinsci.plugins.credentialsbinding.impl.UsernamePasswordMultiBinding>"; }
 job_xml() { cat <<XML

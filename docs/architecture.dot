@@ -1,0 +1,15 @@
+digraph G { rankdir=LR; node[shape=box style="rounded,filled" fillcolor="#eef3fb" fontname="Helvetica" fontsize=11]; edge[fontname="Helvetica" fontsize=9];
+ grader[label="Grader / Student\n(git push data/batch_XX.csv)" fillcolor="#fff4d6"];
+ gh[label="GitHub repo\npdc-a2-fa23-bcs-141"];
+ subgraph cluster_vm{label="Cloud VM (AWS EC2, 4 GB)"; style=dashed; fontname="Helvetica";
+   jk[label="Jenkins Freestyle job\njenkins/build.sh"]; app[label="Docker container\nFastAPI :8000\n/accuracy  /predict"];}
+ subgraph cluster_k{label="Kaggle (GPU T4 x2)"; style=dashed; fontname="Helvetica";
+   ds[label="Private dataset\nfa23-bcs-141-batches"]; ck[label="Private dataset\nfa23-bcs-141-checkpoint\n(model.pt, metrics.json)"];
+   food[label="dansbecker/food-101\n(101k images)"]; kr[label="Kernel train.py\nResNet-50, DataParallel x2"];}
+ hub[label="Docker Hub\nfa23-bcs-141-food101\n:latest  :build-N"];
+ grader->gh[label="push"]; gh->jk[label="webhook\n/github-webhook/"];
+ jk->ds[label="1. datasets version"]; jk->kr[label="2. kernels push\n3. poll status"];
+ food->kr; ds->kr; ck->kr; kr->jk[label="4. kernels output\nmodel.pt, metrics.json"];
+ jk->app[label="gate: curl /accuracy" style=dashed];
+ jk->ck[label="if better:\nnew checkpoint"]; jk->hub[label="if better:\nbuild + push"]; hub->app[label="docker run\n--restart always"];
+}

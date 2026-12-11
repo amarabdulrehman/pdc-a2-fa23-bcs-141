@@ -12,7 +12,8 @@ from PIL import Image
 
 T0 = time.time()
 STUDENT_ID = "FA23-BCS-141"
-FIRST_EPOCHS, RETRAIN_EPOCHS, RETRAIN_SAMPLE = 18, 5, 30000
+FIRST_EPOCHS, RETRAIN_EPOCHS, RETRAIN_SAMPLE = 16, 5, 30000
+TRAIN_RES = 160                   # train at 160 px, test/serve at 224 px (FixRes-style; ~2x less compute on T4)
 BATCH = 128                       # global batch (64 per GPU with DataParallel)
 WORKERS = os.cpu_count() or 4
 OUT = "/kaggle/working"
@@ -52,7 +53,7 @@ img = lambda i: os.path.join(FOOD, "images", i + ".jpg")
 as_items = lambda ids: [(img(i), cidx[i.split("/")[0]]) for i in ids]
 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
-tf_train = transforms.Compose([transforms.RandomResizedCrop(224, scale=(0.35, 1)), transforms.RandomHorizontalFlip(),
+tf_train = transforms.Compose([transforms.RandomResizedCrop(TRAIN_RES, scale=(0.35, 1)), transforms.RandomHorizontalFlip(),
                                transforms.ColorJitter(0.2, 0.2, 0.2), transforms.ToTensor(), transforms.Normalize(MEAN, STD)])
 tf_test = transforms.Compose([transforms.Resize(256), transforms.CenterCrop(224), transforms.ToTensor(), transforms.Normalize(MEAN, STD)])
 
@@ -63,7 +64,7 @@ class DS(Dataset):
     def __getitem__(s, i):
         p, y = s.items[i]
         im = Image.open(p)
-        if s.fast: im.draft("RGB", (224, 224))  # cheaper JPEG decode for training only
+        if s.fast: im.draft("RGB", (TRAIN_RES, TRAIN_RES))  # cheaper JPEG decode for training only
         return s.tf(im.convert("RGB")), y
 
 

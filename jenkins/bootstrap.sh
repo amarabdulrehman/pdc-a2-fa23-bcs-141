@@ -19,7 +19,7 @@ wait_ready() { sleep 20; until [[ "$(kaggle datasets status "$1" 2>&1 | tail -n1
 D=$(mktemp -d); cp split.py config/*.json "$D/"; echo none > "$D/current_batch.txt"; meta "$D" "$DATA_DS"
 kaggle datasets create -p "$D" || kaggle datasets version -p "$D" -m "initial"
 C=$(mktemp -d); echo "Checkpoint of the deployed model ($ROLL)." > "$C/CHECKPOINT.md"; meta "$C" "$CKPT_DS"
-kaggle datasets create -p "$C"
+kaggle datasets create -p "$C" || kaggle datasets version -p "$C" -m "reset: first full training"
 wait_ready "$DATA_DS"; wait_ready "$CKPT_DS"
 
 kaggle kernels push -p kaggle/ --accelerator NvidiaTeslaT4; sleep 30

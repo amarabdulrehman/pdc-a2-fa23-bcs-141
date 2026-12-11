@@ -108,7 +108,8 @@ def setup(model, epochs, steps, lr):
 
 
 ckpt_file = os.path.join(CKPT, "model.pt")
-first = not os.path.isfile(ckpt_file)
+current = open(os.path.join(DATA, "current_batch.txt")).read().strip()
+first = current == "none" or not os.path.isfile(ckpt_file)  # batch "none" = full first training
 extra = {}
 
 if first:
@@ -129,7 +130,7 @@ else:
     assert ck["classes"] == classes
     model = new_model(); model.load_state_dict(ck["state_dict"])
     prev = json.load(open(os.path.join(CKPT, "metrics.json")))
-    batch_name = open(os.path.join(DATA, "current_batch.txt")).read().strip()
+    batch_name = current
     rows = []
     with open(os.path.join(DATA, batch_name + ".csv"), newline="") as f:
         for r in csv.DictReader(f):

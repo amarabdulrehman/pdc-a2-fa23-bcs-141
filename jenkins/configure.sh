@@ -18,8 +18,12 @@ read -rsp "Kaggle API token/key (hidden): " KK; echo
 read -rp  "Docker Hub username [amarabdulrehman]: " DU; DU=${DU:-amarabdulrehman}
 read -rsp "Docker Hub access token (hidden): " DT; echo
 
-PW=$(openssl rand -hex 8)
+IP=$(curl -s ifconfig.me)
+if sudo test -f $JH/.admin_pw && sudo grep -q FullControlOnceLoggedIn $JH/config.xml; then
+  PW=$(sudo cat $JH/.admin_pw); FRESH=0; echo "Jenkins security already set up - reusing admin user."
+else PW=$(openssl rand -hex 8); FRESH=1; fi
 sudo systemctl stop jenkins
+if [ "$FRESH" = 1 ]; then
 # plugins (+ dependencies) with the official plugin installation manager
 PM=$(curl -s https://api.github.com/repos/jenkinsci/plugin-installation-manager-tool/releases/latest | grep -o 'https://[^"]*jenkins-plugin-manager-[0-9.]*\.jar' | head -1)
 curl -sL "$PM" -o /tmp/jpm.jar
@@ -40,6 +44,9 @@ j.setInstallState(jenkins.install.InstallState.INITIAL_SETUP_COMPLETED)
 j.save()
 new File(j.rootDir, "init.groovy.d/00-security.groovy").delete()
 GROOVY
+fi
+# Jenkins URL (the CLI refuses to work without it)
+printf "<?xml version='1.1' encoding='UTF-8'?>\n<jenkins.model.JenkinsLocationConfiguration><jenkinsUrl>http://%s:8080/</jenkinsUrl></jenkins.model.JenkinsLocationConfiguration>\n" "$IP" | sudo tee $JH/jenkins.model.JenkinsLocationConfiguration.xml >/dev/null
 sudo mkdir -p /etc/systemd/system/jenkins.service.d
 printf '[Service]\nEnvironment="JAVA_OPTS=-Djava.awt.headless=true -Djenkins.install.runSetupWizard=false"\n' | sudo tee /etc/systemd/system/jenkins.service.d/override.conf >/dev/null
 sudo chown -R jenkins:jenkins $JH
@@ -54,11 +61,12 @@ cred() { cat <<XML
 </com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl>
 XML
 }
-cred kaggle "$KU" "$KK" | cli create-credentials-by-xml system::system::jenkins _
-cred dockerhub "$DU" "$DT" | cli create-credentials-by-xml system::system::jenkins _
+for c in "kaggle $KU $KK" "dockerhub $DU $DT"; do set -- $c
+  cred "$1" "$2" "$3" | cli create-credentials-by-xml system::system::jenkins _ 2>/dev/null \
+  || cred "$1" "$2" "$3" | cli update-credentials-by-xml system::system::jenkins _ "$1"; done
 
 b() { echo "<org.jenkinsci.plugins.credentialsbinding.impl.UsernamePasswordMultiBinding><credentialsId>$1</credentialsId><usernameVariable>$2</usernameVariable><passwordVariable>$3</passwordVariable></org.jenkinsci.plugins.credentialsbinding.impl.UsernamePasswordMultiBinding>"; }
-cli create-job pdc-a2 <<XML
+job_xml() { cat <<XML
 <?xml version='1.1' encoding='UTF-8'?>
 <project>
   <description>CSC334 A2 (FA23-BCS-141): Food-101 retrain on Kaggle T4 x2 -> gate -> Docker Hub -> redeploy</description>
@@ -78,8 +86,9 @@ cli create-job pdc-a2 <<XML
   </bindings></org.jenkinsci.plugins.credentialsbinding.impl.SecretBuildWrapper></buildWrappers>
 </project>
 XML
+}
+job_xml | cli create-job pdc-a2 2>/dev/null || job_xml | cli update-job pdc-a2
 
-IP=$(curl -s ifconfig.me)
 echo "Jenkins ready: http://$IP:8080/job/pdc-a2/   login: admin / $PW" | tee ~/jenkins_login.txt
 
 # Part-I: first full training + first deploy, in the background (about 1-1.5 h)

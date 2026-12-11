@@ -5,6 +5,8 @@
 # Creates the two private Kaggle datasets, runs the first full training on T4 x2,
 # creates the checkpoint, builds + pushes the Docker image (:latest and :build-0) and starts the app.
 set -euo pipefail
+# new-style Kaggle tokens (KGAT_...) go in KAGGLE_API_TOKEN; legacy keys stay in KAGGLE_KEY
+[[ "${KAGGLE_KEY:-}" == KGAT_* ]] && export KAGGLE_API_TOKEN="$KAGGLE_KEY" && unset KAGGLE_KEY
 ROLL=fa23-bcs-141
 DATA_DS="$KAGGLE_USERNAME/$ROLL-batches"; CKPT_DS="$KAGGLE_USERNAME/$ROLL-checkpoint"
 KERNEL="$KAGGLE_USERNAME/$ROLL-train";    IMAGE="$DOCKER_USER/$ROLL-food101"

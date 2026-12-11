@@ -2,6 +2,8 @@
 # Jenkins Freestyle "Execute shell" step:   bash jenkins/build.sh
 # Secrets come from Jenkins Credentials (bindings): KAGGLE_USERNAME, KAGGLE_KEY, DOCKER_USER, DOCKER_TOKEN
 set -euo pipefail
+# new-style Kaggle tokens (KGAT_...) go in KAGGLE_API_TOKEN; legacy keys stay in KAGGLE_KEY
+[[ "${KAGGLE_KEY:-}" == KGAT_* ]] && export KAGGLE_API_TOKEN="$KAGGLE_KEY" && unset KAGGLE_KEY
 
 ROLL=fa23-bcs-141
 DATA_DS="$KAGGLE_USERNAME/$ROLL-batches"

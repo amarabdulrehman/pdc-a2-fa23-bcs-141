@@ -1,0 +1,10 @@
+.git
+data
+kaggle
+config
+jenkins
+docs
+*.md
+split.py
+train.txt
+test.txt

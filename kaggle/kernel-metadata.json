@@ -1,0 +1,19 @@
+{
+  "id": "amarabdulrehman/fa23-bcs-141-train",
+  "title": "fa23-bcs-141-train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "dansbecker/food-101",
+    "amarabdulrehman/fa23-bcs-141-batches",
+    "amarabdulrehman/fa23-bcs-141-checkpoint"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
